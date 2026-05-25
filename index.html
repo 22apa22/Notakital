@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NotaKilat Pro - Kasir Multi-Produk</title>
+    
+    <!-- Tailwind CSS untuk tata letak dan desain -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    
+    <style>
+        @media print {
+            body { background: white; padding: 0; }
+            .no-print { display: none !important; }
+            .print-area { border: none !important; box-shadow: none !important; width: 100% !important; margin: 0 !important; padding: 0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans p-4 md:p-8">
+
+    <div class="max-w-6xl mx-auto bg-white rounded-xl shadow-lg overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+        
+        <!-- SISI KIRI: FORMULIR INPUT DAN TOMBOL CEPAT (7 Kolom) -->
+        <div class="lg:col-span-7 p-6 bg-gray-50 border-r border-gray-200 no-print space-y-6">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-600 mb-2">⚡ NotaKilat Pro</h1>
+                <p class="text-gray-600 text-sm">Klik produk untuk menambahkan ke nota. Klik beberapa kali untuk menambah jumlah (Qty).</p>
+            </div>
+
+            <!-- DAFTAR PRODUK / SHORTCUTS -->
+            <div class="bg-white p-4 rounded-md border border-gray-200 shadow-sm space-y-3">
+                <div class="flex justify-between items-center">
+                    <h3 class="font-bold text-gray-800 text-sm uppercase tracking-wider">
+                        🛍️ Menu Pilihan Cepat (Klik untuk Tambah)
+                    </h3>
+                    <button onclick="clearAllMasterProducts()" class="text-xs text-red-500 hover:text-red-700 font-semibold cursor-pointer">
+                        🗑️ Hapus Semua Menu
+                    </button>
+                </div>
+                
+                <div id="productButtons" class="flex flex-wrap gap-2 min-h-[40px] p-2 bg-gray-50 rounded border border-dashed border-gray-200">
+                    <p id="noProductText" class="text-xs text-gray-400 w-full text-center py-2">Belum ada produk pilihan. Buat produk pertama Anda di bawah ini!</p>
+                </div>
+
+                <!-- Form Membuat Produk Baru ke Menu Pilihan -->
+                <div class="pt-3 border-t border-gray-100 grid grid-cols-3 gap-2 items-end">
+                    <div class="col-span-2">
+                        <label class="block text-xs text-gray-500">Nama Produk / Menu</label>
+                        <input type="text" id="newProdName" placeholder="Contoh: Kopi Susu, Kemeja, Roti..." class="w-full p-1.5 border text-sm rounded bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-500">Harga (IDR)</label>
+                        <input type="number" id="newProdPrice" placeholder="Contoh: 15000" class="w-full p-1.5 border text-sm rounded bg-white">
+                    </div>
+                    <button onclick="addNewProduct()" class="col-span-3 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold py-2 px-3 rounded transition shadow-sm text-center cursor-pointer">
+                        + Simpan ke Menu Pilihan Cepat
+                    </button>
+                </div>
+            </div>
+            
+            <!-- INFORMASI TOKO DAN PELANGGAN -->
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700">Nama Toko / Bisnis</label>
+                        <input type="text" id="inputToko" value="Toko Saya" oninput="updatePreview()" class="w-full mt-1 p-2 border rounded-md text-sm bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700">No. WhatsApp Toko</label>
+                        <input type="text" id="inputTelp" value="+62 812-3456-7890" oninput="updatePreview()" class="w-full mt-1 p-2 border rounded-md text-sm bg-white">
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold text-gray-700">Nama Pelanggan</label>
+                        <input type="text" id="inputPelanggan" value="Pelanggan" oninput="updatePreview()" class="w-full mt-1 p-2 border rounded-md text-sm bg-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700">Tanggal</label>
+                        <input type="date" id="inputTanggal" onchange="updatePreview()" class="w-full mt-1 p-2 border rounded-md text-sm bg-white">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700">Metode Pembayaran</label>
+                        <select id="inputBayar" onchange="updatePreview()" class="w-full mt-1 p-2 border rounded-md text-sm bg-white">
+                            <option value="QRIS">QRIS</option>
+                            <option value="Transfer Bank">Transfer Bank</option>
+                            <option value="Tunai (Cash)">Tunai (Cash)</option>
+                        </select>
+                    </div>
+                    
+                    <!-- PILIHAN PAJAK (PPN) -->
+                    <div class="p-2 bg-blue-50 rounded-md border border-blue-200 flex flex-col justify-center space-y-1">
+                        <div class="flex items-center">
+                            <input type="checkbox" id="inputPajak" onchange="updatePreview()" class="w-4 h-4 text-blue-600 rounded">
+                            <label for="inputPajak" class="ml-2 text-xs font-semibold text-blue-900">Tambahkan PPN / Pajak</label>
+                        </div>
+                        <div id="pajakPersenContainer" class="flex items-center text-xs text-gray-700 hidden">
+                            <span>Persentase:</span>
+                            <input type="number" id="inputPajakPersen" value="12" min="0" max="100" oninput="updatePreview()" class="w-12 ml-1 p-0.5 border rounded text-center bg-white">
+                            <span class="ml-1">%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- EDIT DAFTAR BELANJA AKTIF (KERANJANG) -->
+                <div class="bg-gray-100 p-4 rounded-md border border-gray-300">
+                    <div class="flex justify-between items-center mb-2">
+                        <h3 class="font-bold text-gray-700 text-sm">🛒 Detail Nota Saat Ini</h3>
+                        <button onclick="clearCart()" class="text-xs text-amber-600 hover:text-amber-800 font-semibold cursor-pointer">❌ Kosongkan Nota</button>
+                    </div>
+                    <div id="cartList" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                        <p class="text-xs text-gray-500 italic">Nota masih kosong. Silakan klik menu pilihan cepat di atas.</p>
+                    </div>
+                </div>
+
+                <button onclick="downloadPDF()" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-md shadow-md transition duration-200 cursor-pointer">
+                    📥 Cetak / Unduh Nota (PDF)
+                </button>
+            </div>
+        </div>
+
+        <!-- SISI KANAN: PRATINJAU NOTA / STRUK (5 Kolom) -->
+        <div class="lg:col-span-5 p-6 flex flex-col justify-between bg-white print-area">
+            <div class="text-xs text-gray-400 mb-2 uppercase tracking-wider font-bold no-print">Pratinjau Kuitansi (Preview)</div>
+            
+            <div id="receipt-pdf" class="p-4 md:p-6 border-2 border-dashed border-gray-300 rounded-lg bg-white text-gray-800">
+                <div class="flex justify-between items-start border-b pb-4 mb-4">
+                    <div>
+                        <h2 id="previewToko" class="text-lg font-bold text-gray-900">Toko Saya</h2>
+                        <p id="previewTelp" class="text-xs text-gray-500">+62 812-3456-7890</p>
+                    </div>
+                    <div class="text-right">
+                        <span class="bg-green-100 text-green-800 text-xs font-bold px-2 py-0.5 rounded">LUNAS</span>
+                    </div>
+                </div>
+
+                <div class="text-xs space-y-1 mb-4">
+                    <p><span class="text-gray-500">Pelanggan:</span> <strong id="previewPelanggan">Pelanggan</strong></p>
+                    <p><span class="text-gray-500">Tanggal:</span> <span id="previewTanggal"></span></p>
+                    <p><span class="text-gray-500">Metode:</span> <span id="previewBayar" class="font-semibold">QRIS</span></p>
+                </div>
+
+                <!-- TABEL ITEM DI NOTA -->
+                <table class="w-full text-xs mb-4">
+                    <thead>
+                        <tr class="border-b border-gray-300 text-left text-gray-500">
+                            <th class="pb-2">Nama Barang</th>
+                            <th class="pb-2 text-center">Qty</th>
+                            <th class="pb-2 text-right">Total Harga</th>
+                        </tr>
+                    </thead>
+                    <tbody id="receiptRows">
+                        <!-- JavaScript akan memuat baris barang di sini -->
+                    </tbody>
+                </table>
+
+                <!-- RINCIAN TOTAL PEMBAYARAN -->
+                <div class="text-xs space-y-1.5 border-t pt-2 text-right">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Subtotal:</span>
+                        <span id="previewSubtotal">Rp 0</span>
+                    </div>
+                    <div id="rowPajak" class="flex justify-between text-gray-600 hidden">
+                        <span id="previewPajakLabel">PPN (12%):</span>
+                        <span id="previewPajakNilai">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between items-center pt-2 border-t border-gray-300">
+                        <span class="font-bold text-gray-900 text-sm">Total Bayar:</span>
+                        <span id="previewTotal" class="font-black text-base text-blue-600">Rp 0</span>
+                    </div>
+                </div>
+
+                <div class="mt-8 text-center text-xs text-gray-400 border-t pt-4">
+                    Terima kasih atas kunjungan Anda!<br>
+                    <span class="text-gray-300">Generated by NotaKilat</span>
+                </div>
+            </div>
+            
+            <p class="text-center text-xs text-gray-400 mt-4 no-print">Nota dapat disimpan sebagai PDF atau langsung dicetak menggunakan printer thermal.</p>
+        </div>
+
+    </div>
+
+    <!-- LOGIKA DAN SCRIPT APLIKASI -->
+    <script>
+        document.getElementById('inputTanggal').valueAsDate = new Date();
+
+        // Mengambil daftar menu utama dari LocalStorage
+        let masterProducts = JSON.parse(localStorage.getItem('notaProductsPro')) || [];
+        
+        // Daftar barang yang sedang dimasukkan ke dalam nota (Keranjang)
+        let cart = [];
+
+        function formatRupiah(angka) {
+            return "Rp " + new Intl.NumberFormat('id-ID').format(angka);
+        }
+
+        // Menampilkan tombol-tombol produk pilihan di layar
+        function renderMasterButtons() {
+            const container = document.getElementById('productButtons');
+            container.innerHTML = '';
+            
+            if (masterProducts.length === 0) {
+                container.innerHTML = `<p class="text-xs text-gray-400 w-full text-center py-2">Belum ada menu pilihan cepat. Buat di bawah!</p>`;
+                return;
+            }
+
+            masterProducts.forEach((prod) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "bg-blue-100 hover:bg-blue-200 text-blue-800 text-xs font-semibold py-2 px-3 rounded-md transition duration-150 flex items-center gap-1 shadow-sm border border-blue-200 cursor-pointer";
+                
+                const displayPrice = prod.price >= 1000 ? (prod.price/1000) + 'k' : prod.price;
+                btn.innerHTML = `<span>${prod.name}</span> <span class="text-gray-500 font-normal">(${displayPrice})</span>`;
+                
+                btn.onclick = function() {
+                    addToCart(prod.name, prod.price);
+                };
+                
+                container.appendChild(btn);
+            });
+        }
+
+        // Fungsi menambah barang ke nota
+        function addToCart(name, price) {
+            const existingItem = cart.find(item => item.name === name);
+            
+            if (existingItem) {
+                existingItem.qty += 1;
+            } else {
+                cart.push({ name: name, price: price, qty: 1 });
+            }
+            
+            updatePreview();
+        }
+
+        // Mengubah jumlah (Qty) lewat tombol tambah/kurang
+        function changeQty(index, change) {
+            cart[index].qty += change;
+            if (cart[index].qty <= 0) {
+                cart.splice(index, 1);
+            }
+            updatePreview();
+        }
+
+        // Menghapus item dari nota
+        function removeFromCart(index) {
+            cart.splice(index, 1);
+            updatePreview();
+        }
+
+        // Mengosongkan seluruh isi nota
+        function clearCart() {
+            cart = [];
+            updatePreview();
+        }
+
+        // Memperbarui tampilan nota
+        function updatePreview() {
+            const cartListContainer = document.getElementById('cartList');
+            cartListContainer.innerHTML = '';
+            
+            if (cart.length === 0) {
+                cartListContainer.innerHTML = `<p class="text-xs text-gray-500 italic">Nota masih kosong. Silakan klik menu pilihan cepat di atas.</p>`;
+            } else {
+                cart.forEach((item, index) => {
+                    const row = document.createElement('div');
+                    row.className = "flex justify-between items-center bg-white p-2 rounded border border-gray-200 text-xs";
+                    row.innerHTML = `
+                        <div class="font-medium text-gray-800">${item.name} <span class="text-gray-400">(${formatRupiah(item.price)})</span></div>
+                        <div class="flex items-center gap-2">
+                            <button onclick="changeQty(${index}, -1)" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer">-</button>
+                            <span class="font-bold w-6 text-center">${item.qty}</span>
+                            <button onclick="changeQty(${index}, 1)" class="bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-1.5 py-0.5 rounded cursor-pointer">+</button>
+                            <button onclick="removeFromCart(${index})" class="text-red-500 hover:text-red-700 ml-2 cursor-pointer">🗑️</button>
+                        </div>
+                    `;
+                    cartListContainer.appendChild(row);
+                });
+            }
+
+            const receiptRowsContainer = document.getElementById('receiptRows');
+            receiptRowsContainer.innerHTML = '';
+            
+            let subtotal = 0;
+
+            if (cart.length === 0) {
+                receiptRowsContainer.innerHTML = `
+                    <tr class="border-b border-gray-100">
+                        <td class="py-2 text-gray-400 italic">Belum ada item</td>
+                        <td class="py-2 text-center text-gray-400">-</td>
+                        <td class="py-2 text-right text-gray-400">Rp 0</td>
+                    </tr>
+                `;
+            } else {
+                cart.forEach((item) => {
+                    const rowTotal = item.qty * item.price;
+                    subtotal += rowTotal;
+                    
+                    const tr = document.createElement('tr');
+                    tr.className = "border-b border-gray-100";
+                    tr.innerHTML = `
+                        <td class="py-2 max-w-[150px] truncate">${item.name}</td>
+                        <td class="py-2 text-center">${item.qty}</td>
+                        <td class="py-2 text-right">${formatRupiah(rowTotal)}</td>
+                    `;
+                    receiptRowsContainer.appendChild(tr);
+                });
+            }
+
+            const pakaiPajak = document.getElementById('inputPajak').checked;
+            const pajakPersen = parseFloat(document.getElementById('inputPajakPersen').value) || 0;
+            let pajak = 0;
+            
+            if (pakaiPajak) {
+                document.getElementById('pajakPersenContainer').classList.remove('hidden');
+                pajak = subtotal * (pajakPersen / 100); 
+                document.getElementById('rowPajak').classList.remove('hidden');
+                document.getElementById('previewPajakLabel').innerText = `PPN (${pajakPersen}%):`;
+            } else {
+                document.getElementById('pajakPersenContainer').classList.add('hidden');
+                document.getElementById('rowPajak').classList.add('hidden');
+            }
+            
+            const total = subtotal + pajak;
+
+            document.getElementById('previewToko').innerText = document.getElementById('inputToko').value || "Nama Toko";
+            document.getElementById('previewTelp').innerText = document.getElementById('inputTelp').value || "";
+            document.getElementById('previewPelanggan').innerText = document.getElementById('inputPelanggan').value || "-";
+            document.getElementById('previewBayar').innerText = document.getElementById('inputBayar').value;
+            document.getElementById('previewTanggal').innerText = document.getElementById('inputTanggal').value;
+            
+            document.getElementById('previewSubtotal').innerText = formatRupiah(subtotal);
+            document.getElementById('previewPajakNilai').innerText = formatRupiah(pajak);
+            document.getElementById('previewTotal').innerText = formatRupiah(total);
+        }
+
+        // Menambahkan menu baru ke dalam daftar pilihan cepat
+        function addNewProduct() {
+            const nameInput = document.getElementById('newProdName');
+            const priceInput = document.getElementById('newProdPrice');
+            
+            const name = nameInput.value.trim();
+            const price = parseFloat(priceInput.value);
+            
+            if (name && price >= 0) {
+                masterProducts.push({ name: name, price: price });
+                localStorage.setItem('notaProductsPro', JSON.stringify(masterProducts));
+                renderMasterButtons();
+                
+                nameInput.value = '';
+                priceInput.value = '';
+            } else {
+                alert('Mohon isi nama produk dan harga dengan benar!');
+            }
+        }
+
+        // Menghapus seluruh menu pilihan cepat
+        function clearAllMasterProducts() {
+            if (confirm('Apakah Anda yakin ingin menghapus semua produk dari menu pilihan cepat?')) {
+                masterProducts = [];
+                localStorage.removeItem('notaProductsPro');
+                renderMasterButtons();
+            }
+        }
+
+        function downloadPDF() {
+            window.print();
+        }
+
+        renderMasterButtons();
+        updatePreview();
+    </script>
+</body>
+</html>
